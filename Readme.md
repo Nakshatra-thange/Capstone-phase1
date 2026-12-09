@@ -415,13 +415,31 @@ Pending work targeted for **Phase 2 – Review 2 (22–27 February 2027)**:
 - **Institution:** VIT Bhopal University, Bhopal, Madhya Pradesh
 - **Supervisor:** Dr. Jay Prakash Maurya
 
-| Team Member | Registration ID | Recorded Focus / Assigned Responsibility |
+
+## 👥 Team Members & Contributions
+
+StreamGuard is developed collaboratively by a team of five members, with individual ownership across system development, streaming infrastructure, anomaly detection, frontend engineering, experimentation, and technical documentation.
+
+| Team Member | Registration ID | Key Responsibilities & Contributions |
 |---|---|---|
-| **Goonj Chaudhary** | `23BCE11504` | Reproducible demo setup, launcher checks, and operational validation |
-| **Sanchi Agarwal** | `23BCE11564` | Threshold sensitivity analysis and assigned representative validation/calibration work |
-| **Ishan Rai** | `23BCE11718` | Dashboard explainability, Top Anomalous panel, Grouped/Raw alert feed, and frontend integration |
-| **Nakshatra Thange** | `23BCE11194` | Documentation in Phase 2 (report, presentation, technical documentation, and literature references) |
-| **Esha Srivastava** | `23BCE10707` | Evaluation result organisation, metrics, and comparison plots |
+| **Goonj Chaudhary** | `23BCE11504` | Reproducible demonstration workflow, application launcher verification, deployment checks, and operational validation. |
+| **Sanchi Agarwal** | `23BCE11564` | Threshold sensitivity analysis, experimental validation, calibration-related investigations, and evaluation support. |
+| **Ishan Rai** | `23BCE11718` | **Frontend engineering and system integration:** Development and integration of dashboard explainability features, Top Anomalous Nodes/Edges panel, Grouped and Raw Alert Feed, real-time visualization, and coordination of frontend-backend data integration. |
+| **Nakshatra Thange** | `23BCE11194` | Phase 1 technical development and implementation contributions; Phase 2 technical documentation, project report, presentation preparation, literature review, and documentation coordination. |
+| **Esha Srivastava** | `23BCE10707` | Evaluation result organisation, performance metric analysis, experimental comparisons, and preparation of result visualizations and comparison plots. |
+
+### Collaborative Contributions
+
+Beyond their individual responsibilities, all team members contribute to the overall development and academic progress of StreamGuard through:
+
+- Technical discussions and collaborative problem-solving.
+- Project report preparation and review documentation.
+- Presentation development and review preparation.
+- Experiment analysis and progress tracking.
+- Testing, validation, and demonstration support.
+- Research discussions and future enhancement planning.
+
+**Note:** The responsibilities listed above represent each member's primary areas of contribution and do not imply exclusive ownership. StreamGuard is a collaborative effort, with members supporting one another across development, experimentation, testing, and documentation.
 
 ---
 
