@@ -30,20 +30,11 @@ def get_connection():
     return _conn
 
 
+
 def write_score(scored_event: dict):
     """
-    Insert a scored event into the scores table.
-
-    Database schema:
-        src
-        dst
-        event_time
-        anomaly_score
-        is_alert
-
-    Note:
-        label is intentionally not stored because the scores table
-        does not contain a label column.
+    Insert a scored event and its ground-truth label into PostgreSQL.
+    The label is NULL when ground truth is unavailable.
     """
 
     conn = get_connection()
@@ -62,9 +53,10 @@ def write_score(scored_event: dict):
                     dst,
                     event_time,
                     anomaly_score,
-                    is_alert
+                    is_alert,
+                    label
                 )
-                VALUES (%s, %s, %s, %s, %s);
+                VALUES (%s, %s, %s, %s, %s, %s);
                 """,
                 (
                     scored_event["src"],
@@ -72,6 +64,7 @@ def write_score(scored_event: dict):
                     event_time,
                     scored_event["anomaly_score"],
                     scored_event["is_alert"],
+                    scored_event.get("label"),
                 ),
             )
 
@@ -80,6 +73,7 @@ def write_score(scored_event: dict):
     except Exception:
         conn.rollback()
         raise
+
 
 
 def write_alert(scored_event: dict, subgraph_nodes=None) -> dict:
@@ -141,4 +135,12 @@ def write_alert(scored_event: dict, subgraph_nodes=None) -> dict:
         "timestamp": int(scored_event["timestamp"]),
         "score": scored_event["anomaly_score"],
         "subgraph_nodes": nodes,
+        # Explanation metadata is broadcast to the dashboard; the existing
+        # PostgreSQL schema remains unchanged.
+        "tick": scored_event.get("tick"),
+        "current_count": scored_event.get("current_count"),
+        "historical_count": scored_event.get("historical_count"),
+        "expected_count": scored_event.get("expected_count"),
+        "threshold": scored_event.get("threshold"),
+        "explanation": scored_event.get("explanation", "No explanation metadata available."),
     }

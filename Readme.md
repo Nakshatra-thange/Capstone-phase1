@@ -1,204 +1,132 @@
-# StreamGuard — Real-Time Anomaly Detection over Streaming Graphs
+# StreamGuard - Real-Time Anomaly Detection over Streaming Graphs
 
-**Capstone:** B.Tech CSE, DSN4092 — Phase 2  
-**Snapshot represented here:** 2 December 2026
+B.Tech CSE capstone (DSN4092) - Phase-2 Review-1 package.
 
-StreamGuard replays labelled DARPA network-traffic edge events `(source, destination, timestamp)` through Redpanda/Kafka, scores each edge using a Python implementation of the base MIDAS edge-stream statistic over Count-Min Sketches, stores scores and alerts in PostgreSQL/TimescaleDB, and streams live updates to a React + D3 dashboard.
+StreamGuard replays a DARPA network-traffic edge stream `(source, destination, timestamp)` through Kafka-compatible
+Redpanda, scores every edge with a Python implementation of the **MIDAS** edge-stream anomaly score on top of
+**Count-Min Sketches**, stores results in PostgreSQL/TimescaleDB and streams alerts with explanations to a live React dashboard.
 
-```text
-DARPA CSV → Replayer → Redpanda/Kafka → Python consumer → MIDAS + Count-Min Sketch
-                                      ├→ PostgreSQL/TimescaleDB
-                                      └→ WebSocket → React + D3 dashboard
+```
+DARPA dataset -> Replayer -> Redpanda/Kafka -> Python consumer -> MIDAS + Count-Min Sketch
+              -> PostgreSQL/TimescaleDB -> WebSocket -> React dashboard
 ```
 
-![Architecture](docs/diagrams/architecture.png)
+![architecture](docs/diagrams/architecture.png)
 
-> **Status and scope:** This repository snapshot reflects the project files dated 2 December 2026. The core scoring, consumer, WebSocket, database, dashboard, offline evaluation, and demo components are present. The implementation is the **base MIDAS scoring rule**, not a verified reproduction of every MIDAS paper variant or its published results. Detection quality is poor on the included 20,000-event evaluation slice; see [Evaluation](docs/EVALUATION.md).
+**Honest status.** The pipeline runs end to end and the dashboard shows real backend values. The detector at its
+operational threshold (3.0) has very low precision on the prepared evaluation slice (see `docs/EVALUATION.md`).
+This is an implementation of the *base* MIDAS scoring rule, **not** a verified reproduction of the paper's results.
 
 ## 1. Prerequisites
 
-| Tool | Version / notes |
-|---|---|
-| Docker Desktop | Compose v2; required for the full infrastructure pipeline |
-| Python | 3.10+ (project ZIP was prepared with Python 3.12) |
-| Node.js / npm | Node.js 20+ |
-| OS | Windows 10/11 for the provided `.bat` launchers; manual commands can be adapted for macOS/Linux |
+| Tool | Version | Notes |
+|---|---|---|
+| Docker Desktop (Compose v2) | recent | must be running; ~1 GB RAM for the three containers |
+| Python | 3.10+ (tested 3.12) | |
+| Node.js / npm | 20+ (tested 22) | |
+| OS | Windows 10/11 for the `.bat` launchers | macOS/Linux: use the manual steps in section 3 |
 
-The default local services use ports 9092 (Kafka API), 5439 (PostgreSQL), 6379 (Redis), 8080 (WebSocket), and 5173 (Vite).
+Free ports: `9092` (Kafka API), `5439` (PostgreSQL), `6379` (Redis), `8080` (WebSocket), `5173` (dashboard).
 
-## 2. Quick start — Windows
-
-From the repository root:
+## 2. Quick start (Windows)
 
 ```bat
-SETUP_STREAMGUARD.bat
-START_STREAMGUARD.bat
+SETUP_STREAMGUARD.bat      :: once - creates .venv, installs Python + npm packages
+START_STREAMGUARD.bat      :: Docker -> consumer -> dashboard -> replay of 20,000 labelled events (~100 s)
+STOP_STREAMGUARD.bat       :: stops consumer/dashboard/replayer and `docker compose down` (data volume kept)
 ```
 
-The setup script prepares the Python environment and frontend dependencies. The start script launches Docker services, the consumer, dashboard, and the configured 20,000-event replay. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/).
+The launcher refuses to start if port 8080 is already taken (no duplicate WebSocket servers), waits for Docker health
+checks, waits until the consumer has really attached to Kafka before replaying, and reuses a dashboard already running on 5173.
+Open **http://127.0.0.1:5173/**.
 
-To stop the processes and containers:
+**Restart the consumer (STOP then START) before every new replay.** The cumulative sketch and tick counter are in memory.
 
-```bat
-STOP_STREAMGUARD.bat
-```
+## 3. Manual start (any OS)
 
-The Docker data volume is retained when the launcher stops the stack. Restart the consumer before a fresh replay because the Count-Min Sketch state and tick counter are held in memory.
-
-## 3. Manual setup
-
-Run commands from the repository root unless a working directory is shown.
+Configuration lives in environment variables with working defaults; see `.env.example`. No edits are needed for a local run.
 
 ```bash
-# Create and activate a virtual environment
-python -m venv .venv
-# Windows:
-.venv\\Scripts\\activate
-# macOS/Linux:
-source .venv/bin/activate
+# 0. one-time installs
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r Backend-N/consumer/requirements.txt -r Backend-N/ingestion/requirements.txt
+(cd frontend && npm install)
 
-# Install backend/replayer dependencies
-pip install -r Backend-N/consumer/requirements.txt
-pip install -r Backend-N/ingestion/requirements.txt
+# 1. infrastructure (Redpanda, PostgreSQL/TimescaleDB, Redis)
+cd Backend-N && docker compose up -d --wait
 
-# Install frontend dependencies
-cd frontend
-npm install
-cd ..
+# 2. consumer: MIDAS scoring + DB writes + WebSocket on 127.0.0.1:8080  (terminal A)
+python consumer/consumer_v2.py            # wait for the line "READY"
 
-# Start Redpanda, PostgreSQL/TimescaleDB, and Redis
-cd Backend-N
-docker compose up -d --wait
+# 3. dashboard (terminal B, from the project root)
+cd frontend && npm run dev -- --host 127.0.0.1 --port 5173      # http://127.0.0.1:5173
+
+# 4. replay labelled DARPA events into Kafka (terminal C, from Backend-N)
+python ingestion/darpa_replayer.py data/darpa_eval_60000_79999.csv --rate 200 --header no --limit 20000 \
+       --ground-truth data/darpa_eval_ground_truth_60000_79999.csv
 ```
 
-In a second terminal, from the repository root:
+Replayer options: `--rate` events/s (200 events/s x 10 s tick = 2,000 events per tick), `--limit`, `--header no`
+(the CSVs have no header), `--ground-truth FILE` (adds `label` to each Kafka event; used for evaluation only),
+`--preserve-timestamps` (use the dataset's own timestamps instead of replay time).
+Consumer options: `--from-beginning` (re-read the topic), `--no-db` (skip PostgreSQL).
 
-```bash
-python Backend-N/consumer/consumer_v2.py
-```
+**No Docker available?** `python Backend-N/tools/demo_without_docker.py --events Backend-N/data/darpa_eval_60000_79999.csv --labels Backend-N/data/darpa_eval_ground_truth_60000_79999.csv`
+feeds the dashboard from the same scoring code without Kafka/PostgreSQL. It is a dashboard check, not the full pipeline.
 
-Wait for the consumer's ready message. In another terminal:
-
-```bash
-cd frontend
-npm run dev -- --host 127.0.0.1 --port 5173
-```
-
-Replay the included labelled DARPA evaluation slice from the repository root:
-
-```bash
-python Backend-N/ingestion/darpa_replayer.py Backend-N/data/darpa_eval_60000_79999.csv --rate 200 --header no --limit 20000 --ground-truth Backend-N/data/darpa_eval_ground_truth_60000_79999.csv
-```
-
-The CSV files have no header. The `--ground-truth` option attaches labels to events for evaluation; the scorer is designed to score before the event processor reads the label. Use `--preserve-timestamps` to use dataset timestamps rather than replay-clock timestamps.
-
-### Dashboard-only demo without Docker
-
-```bash
-python Backend-N/tools/demo_without_docker.py --events Backend-N/data/darpa_eval_60000_79999.csv --labels Backend-N/data/darpa_eval_ground_truth_60000_79999.csv
-```
-
-This exercises the scoring/dashboard path without Kafka or PostgreSQL. It is **not** a full end-to-end infrastructure test.
-
-## 4. Evaluation and tests
-
-From the repository root:
+## 4. Evaluation (offline, reproducible)
 
 ```bash
 cd Backend-N
-python -m algorithm.test_scorer
-python -m tests.test_pipeline_core
-python -m evaluation.run_evaluation --events data/darpa_eval_60000_79999.csv --labels data/darpa_eval_ground_truth_60000_79999.csv --out evaluation/results/replay_rate200_tick10
-python -m evaluation.threshold_report
+python -m evaluation.run_evaluation --events data/darpa_eval_60000_79999.csv \
+       --labels data/darpa_eval_ground_truth_60000_79999.csv --out evaluation/results/replay_rate200_tick10
+python -m evaluation.threshold_report       # post-hoc threshold comparison report & SVG plot (from saved JSON)
+python -m algorithm.test_scorer          # MIDAS formula + explainability tests
+python -m tests.test_pipeline_core       # label isolation, WebSocket single-instance guard, top-5 & report tests
 ```
 
-The evaluation script uses the same `MidasScorer` class as the consumer. Detailed methodology, confusion matrices, threshold sensitivity, and caveats are documented in [docs/EVALUATION.md](docs/EVALUATION.md). Saved outputs are in `Backend-N/evaluation/results/`.
+Results, method and limitations: **`docs/EVALUATION.md`**. Pre-computed outputs are in `Backend-N/evaluation/results/`.
 
-## 5. Evaluation snapshot
+## 5. Project layout
 
-The headline run uses 20,000 events from the DARPA slice, 10-second replay-clock ticks, a replay rate of 200 events/second, and the configured threshold of 3.0.
-
-| Metric | Result |
-|---|---:|
-| Events | 20,000 |
-| Label-1 events | 540 |
-| True positives | 538 |
-| False positives | 14,312 |
-| True negatives | 5,148 |
-| False negatives | 2 |
-| Precision | 0.0362 (3.62%) |
-| Recall | 0.9963 (99.63%) |
-| F1 | 0.0699 |
-| Accuracy | 0.2843 |
-| Event-level ROC-AUC | 0.2794 |
-| Events alerted | 14,850 (74.25%) |
-| Alerts on edges with no earlier-tick occurrence | 11,800 |
-
-**Interpretation:** the high recall is not evidence of useful discrimination. A previously unseen edge scores `tick - 1`; at threshold 3.0, this causes new edges to be flagged from tick 4 onward. Precision is very low and the event-level ROC-AUC is below 0.5 on this slice. The threshold sensitivity report is post-hoc analysis, not an independent validation protocol or completed calibration. Do not present these results as strong detector accuracy or as a reproduction of the MIDAS paper.
-
-See [docs/EVALUATION.md](docs/EVALUATION.md) for the full procedure, robustness runs, per-tick results, and limitations.
-
-## 6. What is implemented
-
-- Base MIDAS edge score over two Count-Min Sketch tables (current tick and cumulative history).
-- Event processing that scores before reading labels; labels update evaluation counts only.
-- Kafka-compatible consumer and WebSocket broadcasts for hello, alert, event, and stats messages.
-- PostgreSQL/TimescaleDB schema for scores and alerts.
-- React dashboard with KPI/status panels, a D3 graph, latest-event inspector, evaluation metrics, Top-5 anomalous node/edge summaries, and grouped/raw alert feeds.
-- Offline evaluation and post-hoc threshold-sensitivity reporting.
-- Docker-free dashboard demo mode.
-
-## 7. Known limitations and unfinished work
-
-The following are **not complete** in this snapshot:
-
-- No MIDAS-R, MIDAS-F, multi-feature variant, or verified paper reproduction; the implemented scorer is the base MIDAS statistic.
-- No algorithmic mitigation for the high volume of new-edge false positives.
-- No separate validation split or finalized threshold calibration; threshold 3.0 remains operational/post-hoc.
-- Redis is provisioned but is not used by the scoring path; k-hop neighbourhood confirmation and graph-context analysis are not implemented.
-- The batch baseline is not incremental and its dependencies are separate from the core consumer requirements.
-- No GNN baseline, CTU-13 evaluation, or compiled/sharded scoring engine.
-- No persistent `run_id` isolation or Count-Min Sketch checkpoint/recovery.
-- Explanations are score/count-level templates; no SHAP/LIME attribution, severity tiers, or persisted explanation fields.
-- The dashboard does not yet provide full timeline/filter/search or graph-level explanations.
-- The consumer writes database rows synchronously; batching/throughput improvements remain outstanding.
-- A fresh full Docker + Redpanda + PostgreSQL + Windows launcher end-to-end validation was not established by the 9 December audit after the latest code changes. Do not claim this path was fully revalidated.
-
-The 9 December 2026 engineering audit is a later **read-only assessment** of this 2 December code snapshot. It reported passing focused unit tests and frontend lint checks, but explicitly noted that a fresh full live integration/launcher run was still pending. Its findings are an audit, not evidence of additional development after 2 December.
-
-## 8. Repository layout
-
-```text
-Capstone-phase1/
-├── Backend-N/
-│   ├── algorithm/       # Count-Min Sketch, MIDAS scorer, scorer tests
-│   ├── baseline/        # Batch baseline and comparison utilities
-│   ├── consumer/        # Kafka consumer, event processor, DB writer, WebSocket
-│   ├── data/            # DARPA subsets and aligned evaluation labels
-│   ├── evaluation/      # Offline evaluation scripts and saved reports
-│   ├── ingestion/       # DARPA-to-Kafka replayer
-│   ├── init-db/         # PostgreSQL/TimescaleDB schema
-│   ├── tests/           # Pipeline-core tests
-│   ├── tools/           # Docker-free demo
-│   └── docker-compose.yml
-├── frontend/            # React + Vite + D3 dashboard
-├── docs/                # Architecture, evaluation, report, presentation, diagrams
-├── START_STREAMGUARD.bat
-├── STOP_STREAMGUARD.bat
-├── SETUP_STREAMGUARD.bat
-└── .env.example
+```
+START/STOP/SETUP_STREAMGUARD.bat   launchers          .env.example   configuration template
+Backend-N/
+  docker-compose.yml, init-db/      Redpanda + TimescaleDB + Redis, schema (scores incl. label, alerts)
+  algorithm/                        count_min_sketch.py, midas_scorer.py, test_scorer.py
+  ingestion/darpa_replayer.py       dataset -> Kafka
+  consumer/                         consumer_v2.py, event_processor.py, websocket_server.py, db_writer.py, config.py
+  evaluation/                       run_evaluation.py + results/
+  tests/, tools/                    unit tests, Docker-free demo
+  baseline/                         Phase-1 batch baseline scripts (unchanged)
+  data/                             subset + 20,000-event evaluation slice (full DARPA files not included)
+frontend/                           React + Vite + D3 dashboard
+docs/                               REPORT (docx), PRESENTATION (pptx), ARCHITECTURE, EVALUATION, TROUBLESHOOTING, CHANGES, diagrams
 ```
 
-## 9. Further documentation
+The full DARPA files (`darpa_processed.csv`, 4,554,344 rows, and `darpa_ground_truth.csv`) are not in this ZIP because of size;
+copy them into `Backend-N/data/` if you want to replay beyond the included subsets. Source: the MIDAS repository's DARPA data
+(`github.com/bhatiasiddharth/MIDAS`).
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Evaluation procedure and results](docs/EVALUATION.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Change log](docs/CHANGES.md)
-- [Phase-1 handoff](docs/PHASE1_HANDOFF_ORIGINAL.md)
-- [Antigravity handover notes](StreamGuard_Antigravity_Handover.md)
+## 6. Dashboard guide
+
+KPI strip (events, alerts, alert rate, current tick, throughput, threshold), live graph (sampled normal edges + all alerts),
+**Latest scored event** inspector (tick, current count, cumulative count, expected count per tick, score vs. threshold, flagged /
+not flagged / no baseline, plain-language reason), **Evaluation** panel (TP/FP/TN/FN, precision, recall, F1, accuracy when labels are in the stream),
+**Top Anomalous (Alerts)** panel (bounded top 5 source nodes and `src -> dst` edges ranked by observed alert count, max score, and average score; labels excluded)
+and the **Alert Feed** (`Grouped` by `(src, dst)` up to 200 bounded groups with first/last seen, grouped count, max score and threshold, toggleable with the `Raw` per-alert feed; DB records unchanged). All numbers come from backend messages; nothing is simulated in the UI.
+
+## 7. Troubleshooting
+
+See `docs/TROUBLESHOOTING.md` (Kafka `Invalid file descriptor: -1`, WebSocket `WinError 10048`, dashboard OFFLINE, no events, Docker/port problems).
+
+## 8. Known limitations
+
+* Windows launchers, Docker/Kafka/PostgreSQL integration and browser flow were **not executable in the build environment**; see `docs/CHANGES.md` for what was and was not tested.
+* Threshold 3.0 is operational, not statistically calibrated; precision is very low on the evaluation slice.
+* Count-Min Sketch + MIDAS state is in memory (no recovery after consumer restart); single consumer, single partition.
+* Redis is provisioned but not used by the scoring path; no k-hop subgraph analysis is implemented (`subgraph_nodes` holds only the two endpoints).
 
 ## References
 
-- Bhatia et al., “MIDAS: Microcluster-Based Detector of Anomalies in Edge Streams,” AAAI 2020.
-- Cormode & Muthukrishnan, “An Improved Data Stream Summary: The Count-Min Sketch and its Applications,” 2005.
+See `docs/REPORT.docx` (Section 9) for the full list. Core: Bhatia et al., *MIDAS*, AAAI 2020; Cormode & Muthukrishnan, *Count-Min Sketch*, J. Algorithms 2005.

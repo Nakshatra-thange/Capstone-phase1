@@ -1,26 +1,7 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
 .env
-.env.*
-!.env.example
-
-# Node
+.venv/
+__pycache__/
 node_modules/
-dist/
-.vite/
-
-# Runtime and local data
+frontend/dist/
 logs/*
 !logs/.gitkeep
-*.log
-*.pid
-consumer.ready
-
-# Local databases / generated artifacts
-pgdata/
-redisdata/
-.redpanda/

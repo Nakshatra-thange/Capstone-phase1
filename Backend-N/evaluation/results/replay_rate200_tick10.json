@@ -1,0 +1,236 @@
+{
+  "config": {
+    "events_file": "darpa_eval_60000_79999.csv",
+    "labels_file": "darpa_eval_ground_truth_60000_79999.csv",
+    "tick_mode": "replay",
+    "replay_rate": 200,
+    "tick_length": 10,
+    "threshold": 3.0,
+    "cms_width": 2000,
+    "cms_depth": 5
+  },
+  "dataset": {
+    "events": 20000,
+    "positives": 540,
+    "negatives": 19460,
+    "ticks": 10
+  },
+  "overall_at_configured_threshold": {
+    "tp": 538,
+    "fp": 14312,
+    "tn": 5148,
+    "fn": 2,
+    "n": 20000,
+    "precision": 0.03622895622895623,
+    "recall": 0.9962962962962963,
+    "f1": 0.06991552956465237,
+    "accuracy": 0.2843,
+    "specificity": 0.2645426515930113
+  },
+  "overall_excluding_tick1": {
+    "tp": 538,
+    "fp": 14312,
+    "tn": 3148,
+    "fn": 2,
+    "n": 18000,
+    "precision": 0.03622895622895623,
+    "recall": 0.9962962962962963,
+    "f1": 0.06991552956465237,
+    "accuracy": 0.20477777777777778,
+    "specificity": 0.18029782359679267
+  },
+  "roc_auc_event_level": 0.2793533744433025,
+  "alerts_total": 14850,
+  "alerts_on_edges_without_prior_history": 11800,
+  "threshold_sensitivity_(post-hoc, not used for the headline result)": [
+    {
+      "threshold": 1,
+      "tp": 539,
+      "fp": 15508,
+      "tn": 3952,
+      "fn": 1,
+      "n": 20000,
+      "precision": 0.03358883280363931,
+      "recall": 0.9981481481481481,
+      "f1": 0.06499065533248931,
+      "accuracy": 0.22455,
+      "specificity": 0.20308324768756422
+    },
+    {
+      "threshold": 3,
+      "tp": 538,
+      "fp": 14312,
+      "tn": 5148,
+      "fn": 2,
+      "n": 20000,
+      "precision": 0.03622895622895623,
+      "recall": 0.9962962962962963,
+      "f1": 0.06991552956465237,
+      "accuracy": 0.2843,
+      "specificity": 0.2645426515930113
+    },
+    {
+      "threshold": 5,
+      "tp": 15,
+      "fp": 13573,
+      "tn": 5887,
+      "fn": 525,
+      "n": 20000,
+      "precision": 0.001103915219311157,
+      "recall": 0.027777777777777776,
+      "f1": 0.0021234428086070217,
+      "accuracy": 0.2951,
+      "specificity": 0.3025179856115108
+    },
+    {
+      "threshold": 10,
+      "tp": 14,
+      "fp": 12131,
+      "tn": 7329,
+      "fn": 526,
+      "n": 20000,
+      "precision": 0.0011527377521613833,
+      "recall": 0.025925925925925925,
+      "f1": 0.002207331493890422,
+      "accuracy": 0.36715,
+      "specificity": 0.3766187050359712
+    },
+    {
+      "threshold": 20,
+      "tp": 13,
+      "fp": 10553,
+      "tn": 8907,
+      "fn": 527,
+      "n": 20000,
+      "precision": 0.0012303615370054892,
+      "recall": 0.024074074074074074,
+      "f1": 0.0023410768953718714,
+      "accuracy": 0.446,
+      "specificity": 0.4577081192189106
+    },
+    {
+      "threshold": 50,
+      "tp": 10,
+      "fp": 7733,
+      "tn": 11727,
+      "fn": 530,
+      "n": 20000,
+      "precision": 0.0012914890869172154,
+      "recall": 0.018518518518518517,
+      "f1": 0.002414584087890861,
+      "accuracy": 0.58685,
+      "specificity": 0.6026207605344296
+    },
+    {
+      "threshold": 100,
+      "tp": 4,
+      "fp": 5255,
+      "tn": 14205,
+      "fn": 536,
+      "n": 20000,
+      "precision": 0.0007606008746910059,
+      "recall": 0.007407407407407408,
+      "f1": 0.0013795481979651664,
+      "accuracy": 0.71045,
+      "specificity": 0.7299588900308325
+    },
+    {
+      "threshold": 200,
+      "tp": 0,
+      "fp": 2986,
+      "tn": 16474,
+      "fn": 540,
+      "n": 20000,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.8237,
+      "specificity": 0.84655704008222
+    },
+    {
+      "threshold": 500,
+      "tp": 0,
+      "fp": 887,
+      "tn": 18573,
+      "fn": 540,
+      "n": 20000,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.92865,
+      "specificity": 0.9544193216855087
+    }
+  ],
+  "per_tick": {
+    "1": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 2000,
+      "fn": 0,
+      "positives": 0
+    },
+    "2": {
+      "tp": 0,
+      "fp": 1649,
+      "tn": 351,
+      "fn": 0,
+      "positives": 0
+    },
+    "3": {
+      "tp": 0,
+      "fp": 1782,
+      "tn": 217,
+      "fn": 1,
+      "positives": 1
+    },
+    "4": {
+      "tp": 523,
+      "fp": 1176,
+      "tn": 300,
+      "fn": 1,
+      "positives": 524
+    },
+    "5": {
+      "tp": 0,
+      "fp": 1723,
+      "tn": 277,
+      "fn": 0,
+      "positives": 0
+    },
+    "6": {
+      "tp": 0,
+      "fp": 1732,
+      "tn": 268,
+      "fn": 0,
+      "positives": 0
+    },
+    "7": {
+      "tp": 0,
+      "fp": 1563,
+      "tn": 437,
+      "fn": 0,
+      "positives": 0
+    },
+    "8": {
+      "tp": 0,
+      "fp": 1586,
+      "tn": 414,
+      "fn": 0,
+      "positives": 0
+    },
+    "9": {
+      "tp": 0,
+      "fp": 1630,
+      "tn": 370,
+      "fn": 0,
+      "positives": 0
+    },
+    "10": {
+      "tp": 15,
+      "fp": 1471,
+      "tn": 514,
+      "fn": 0,
+      "positives": 15
+    }
+  }
+}
